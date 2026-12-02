@@ -1,4 +1,3 @@
-
 #include <iostream>
 #include <fstream>
 #include <iomanip>
@@ -11,10 +10,7 @@ using namespace std;
 
 const int MAX_PREKIU = 100;
 
-// ------------------------------------------
-// Funkcija pašalina tarpus eilutės pradžioje
-// ir pabaigoje
-// ------------------------------------------
+// Pasalina tarpus eilutes pradzioje ir pabaigoje
 string pasalintiTarpus(string tekstas) {
     size_t pradzia = tekstas.find_first_not_of(" \t\r\n");
 
@@ -23,131 +19,114 @@ string pasalintiTarpus(string tekstas) {
     }
 
     size_t pabaiga = tekstas.find_last_not_of(" \t\r\n");
-
     return tekstas.substr(pradzia, pabaiga - pradzia + 1);
 }
 
-// ------------------------------------------
 // Patikrina, ar kategorija tinkama
-// ------------------------------------------
 bool tinkamaKategorija(string kategorija) {
     return kategorija == "Dviraciai" ||
            kategorija == "Dalys" ||
            kategorija == "Aksesuarai";
 }
 
-// ------------------------------------------
-// Nuskaito sveikąjį skaičių iš eilutės
-// ------------------------------------------
-bool nuskaitytiSveikaji(string tekstas, int &skaicius) {
+// Nuskaito sveikaji skaiciu is eilutes
+int nuskaitytiSveikaji(string tekstas) {
     stringstream ss(tekstas);
+    int skaicius;
     char papildomas;
 
     if (!(ss >> skaicius)) {
-        return false;
+        return -1;
     }
 
     if (ss >> papildomas) {
-        return false;
+        return -1;
     }
 
-    return true;
+    return skaicius;
 }
 
-// ------------------------------------------
-// Nuskaito kainą iš eilutės
-// ------------------------------------------
-bool nuskaitytiKaina(string tekstas, double &kaina) {
-    stringstream ss(tekstas);
+// Nuskaito kaina is eilutes
+double nuskaitytiKaina(string tekstas) {
+    double kaina;
     char papildomas;
+    stringstream ss(tekstas);
 
     if (!(ss >> kaina)) {
-        return false;
+        return -1;
     }
 
     if (ss >> papildomas) {
-        return false;
+        return -1;
     }
 
     if (!isfinite(kaina) || kaina <= 0) {
-        return false;
+        return -1;
     }
 
-    return true;
+    return kaina;
 }
 
-// ------------------------------------------
-// Duomenų nuskaitymas iš failo
-// ------------------------------------------
-bool nuskaitytiDuomenis(
+// Duomenu nuskaitymas is failo
+int nuskaitytiDuomenis(
     string duomenys,
     string kategorijos[],
     string pavadinimai[],
     double kainos[],
-    int kiekiai[],
-    int &n
+    int kiekiai[]
 ) {
+    int n;
     ifstream failas(duomenys);
 
     if (!failas.is_open()) {
-        cout << "Nepavyko atidaryti failo "
-             << duomenys << "!" << endl;
-        return false;
+        cout << "Nepavyko atidaryti failo " << duomenys << "!" << endl;
+        return -1;
     }
 
     string eilute;
 
-    // Nuskaitome pirmą eilutę - prekių skaičių
     if (!getline(failas, eilute)) {
         cout << "Failas yra tuscias!" << endl;
-        return false;
+        return -1;
     }
 
     eilute = pasalintiTarpus(eilute);
+    n = nuskaitytiSveikaji(eilute);
 
-    if (!nuskaitytiSveikaji(eilute, n)) {
+    if (n == -1) {
         cout << "Netinkamas prekiu skaicius!" << endl;
-        return false;
+        return -1;
     }
 
     if (n < 1 || n > MAX_PREKIU) {
-        cout << "Prekiu skaicius turi buti nuo 1 iki 100!"
-             << endl;
-        return false;
+        cout << "Prekiu skaicius turi buti nuo 1 iki 100!" << endl;
+        return -1;
     }
 
-    // Nuskaitome visas prekes
     for (int i = 0; i < n; i++) {
         if (!getline(failas, eilute)) {
-            cout << "Truksta duomenu apie preke "
-                 << i + 1 << "!" << endl;
-            return false;
+            cout << "Truksta duomenu apie preke " << i + 1 << "!" << endl;
+            return -1;
         }
 
         stringstream ss(eilute);
-
         string kategorija;
         string pavadinimas;
         string kainaTekstas;
         string kiekisTekstas;
         string papildomas;
 
-        // Nuskaitome 4 laukus, atskirtus kabliataškiu
         if (!getline(ss, kategorija, ';') ||
             !getline(ss, pavadinimas, ';') ||
             !getline(ss, kainaTekstas, ';') ||
             !getline(ss, kiekisTekstas, ';')) {
-
-            cout << "Netinkamas duomenu formatas "
-                 << i + 1 << " eiluteje!" << endl;
-            return false;
+            cout << "Netinkamas duomenu formatas " << i + 1 << " eiluteje!" << endl;
+            return -1;
         }
 
-        // Patikriname, ar nėra papildomų laukų
         if (getline(ss, papildomas, ';')) {
-            cout << "Per daug duomenu "
-                 << i + 1 << " eiluteje!" << endl;
-            return false;
+            cout << "Per daug duomenu " << i + 1 << " eiluteje!" << endl;
+            return -1;
         }
 
         kategorija = pasalintiTarpus(kategorija);
@@ -156,83 +135,66 @@ bool nuskaitytiDuomenis(
         kiekisTekstas = pasalintiTarpus(kiekisTekstas);
 
         if (!tinkamaKategorija(kategorija)) {
-            cout << "Netinkama kategorija "
-                 << i + 1 << " eiluteje!" << endl;
-            return false;
+            cout << "Netinkama kategorija " << i + 1 << " eiluteje!" << endl;
+            return -1;
         }
 
         if (pavadinimas.empty()) {
-            cout << "Prekes pavadinimas negali buti tuscias!"
-                 << endl;
-            return false;
+            cout << "Prekes pavadinimas negali buti tuscias!" << endl;
+            return -1;
         }
 
-        if (!nuskaitytiKaina(kainaTekstas, kainos[i])) {
-            cout << "Netinkama kaina "
-                 << i + 1 << " eiluteje!" << endl;
-            return false;
+        kainos[i] = nuskaitytiKaina(kainaTekstas);
+
+        if (kainos[i] == -1) {
+            cout << "Netinkama kaina " << i + 1 << " eiluteje!" << endl;
+            return -1;
         }
 
-        if (!nuskaitytiSveikaji(kiekisTekstas, kiekiai[i]) ||
-            kiekiai[i] <= 0) {
-            cout << "Netinkamas kiekis "
-                 << i + 1 << " eiluteje!" << endl;
-            return false;
+        kiekiai[i] = nuskaitytiSveikaji(kiekisTekstas);
+
+        if (kiekiai[i] <= 0) {
+            cout << "Netinkamas kiekis " << i + 1 << " eiluteje!" << endl;
+            return -1;
         }
 
         kategorijos[i] = kategorija;
         pavadinimai[i] = pavadinimas;
     }
 
-    // Patikriname, ar faile nėra papildomų įrašų
     while (getline(failas, eilute)) {
         if (!pasalintiTarpus(eilute).empty()) {
             cout << "Faile yra papildomu eiluciu!" << endl;
-            return false;
+            return -1;
         }
     }
 
     failas.close();
-
-    return true;
+    return n;
 }
 
-// ------------------------------------------
-// Apskaičiuoja vienos eilutės sumą
-// ------------------------------------------
+// Apskaiciuoja vienos eilutes suma
 double eilutesSuma(double kaina, int kiekis) {
     return kaina * kiekis;
 }
 
-// ------------------------------------------
-// Apskaičiuoja vienos eilutės nuolaidą
-// ------------------------------------------
+// Apskaiciuoja vienos eilutes nuolaida
 double nuolaida(double suma, int kiekis) {
     if (kiekis >= 10) {
         return suma * 0.10;
     }
-
     return 0;
 }
 
-// ------------------------------------------
-// Apskaičiuoja sumą po nuolaidos
-// ------------------------------------------
+// Apskaiciuoja suma po nuolaidos
 double moketinaSuma(double kaina, int kiekis) {
     double suma = eilutesSuma(kaina, kiekis);
-    double nuolaidaSuma = nuolaida(suma, kiekis);
-
-    return suma - nuolaidaSuma;
+    double nuolaidosSuma = nuolaida(suma, kiekis);
+    return suma - nuolaidosSuma;
 }
 
-// ------------------------------------------
-// Apskaičiuoja bendrą užsakymo sumą
-// ------------------------------------------
-double visoSuma(
-    double kainos[],
-    int kiekiai[],
-    int n
-) {
+// Apskaiciuoja bendra uzsakymo suma
+double visoSuma(double kainos[], int kiekiai[], int n) {
     double suma = 0;
 
     for (int i = 0; i < n; i++) {
@@ -242,29 +204,19 @@ double visoSuma(
     return suma;
 }
 
-// ------------------------------------------
-// Apskaičiuoja bendrą nuolaidų sumą
-// ------------------------------------------
-double visoNuolaida(
-    double kainos[],
-    int kiekiai[],
-    int n
-) {
+// Apskaiciuoja bendra nuolaidu suma
+double visoNuolaida(double kainos[], int kiekiai[], int n) {
     double suma = 0;
 
     for (int i = 0; i < n; i++) {
         double eilute = eilutesSuma(kainos[i], kiekiai[i]);
-
         suma += nuolaida(eilute, kiekiai[i]);
     }
 
     return suma;
 }
 
-// ------------------------------------------
-// Apskaičiuoja pasirinktos kategorijos sumą
-// po nuolaidų
-// ------------------------------------------
+// Apskaiciuoja pasirinktos kategorijos suma po nuolaidu
 double kategorijosSuma(
     string kategorija,
     string kategorijos[],
@@ -283,11 +235,8 @@ double kategorijosSuma(
     return suma;
 }
 
-// ------------------------------------------
-// Spausdina prekių lentelę
-// ------------------------------------------
-void spausdintiPrekes(
-    ostream &out,
+// Sukuria prekiu lenteles teksta
+string spausdintiPrekes(
     string kategorijos[],
     string pavadinimai[],
     double kainos[],
@@ -295,20 +244,20 @@ void spausdintiPrekes(
     int n,
     string pasirinktaKategorija = ""
 ) {
-
+    ostringstream out;
 
     out << left
-     << setw(16) << "Kategorija"
-     << setw(25) << "Preke"
-     << right
-     << setw(20) << "Kaina"
-     << setw(10) << "Kiekis"
-     << setw(12) << "Suma"
-     << setw(12) << "Nuolaida"
-     << setw(15) << "Moketi"
-     << endl;
+        << setw(20) << "Kategorija"
+        << setw(30) << "Preke"
+        << right
+        << setw(25) << "Kaina"
+        << setw(25) << "Kiekis"
+        << setw(25) << "Suma"
+        << setw(25) << "Nuolaida"
+        << setw(25) << "Moketi"
+        << endl;
 
-    out << string(120, '-') << endl;
+    out << string(200, '-') << endl;
 
     for (int i = 0; i < n; i++) {
         if (pasirinktaKategorija != "" &&
@@ -321,56 +270,47 @@ void spausdintiPrekes(
         double moketi = suma - nuolaidosSuma;
 
         out << left
-            << setw(16) << kategorijos[i]
-            << setw(25) << pavadinimai[i]
+            << setw(20) << kategorijos[i]
+            << setw(30) << pavadinimai[i]
             << right
             << fixed << setprecision(2)
-            << setw(20) << kainos[i]
-            << setw(10) << kiekiai[i]
-            << setw(12) << suma
-            << setw(12) << nuolaidosSuma
-            << setw(15) << moketi
+            << setw(25) << kainos[i]
+            << setw(25) << kiekiai[i]
+            << setw(25) << suma
+            << setw(25) << nuolaidosSuma
+            << setw(25) << moketi
             << endl;
     }
 
-    out << string(120, '-') << endl;
+    out << string(200, '-') << endl;
+    return out.str();
 }
 
-// ------------------------------------------
-// Spausdina bendras užsakymo sumas
-// ------------------------------------------
-void rodytiSumas(
-    ostream &out,
-    double kainos[],
-    int kiekiai[],
-    int n
-) {
+// Sukuria uzsakymo sumu teksta
+string rodytiSumas(double kainos[], int kiekiai[], int n) {
+    ostringstream out;
+
     double suma = visoSuma(kainos, kiekiai, n);
     double nuolaidosSuma = visoNuolaida(kainos, kiekiai, n);
     double moketi = suma - nuolaidosSuma;
 
     out << fixed << setprecision(2);
+    out << "Bendra uzsakymo suma: " << suma << " EUR" << endl;
+    out << "Bendra nuolaida: " << nuolaidosSuma << " EUR" << endl;
+    out << "Galutine moketina suma: " << moketi << " EUR" << endl;
 
-    out << "Bendra uzsakymo suma: "
-        << suma << " EUR" << endl;
-
-    out << "Bendra nuolaida: "
-        << nuolaidosSuma << " EUR" << endl;
-
-    out << "Galutine moketina suma: "
-        << moketi << " EUR" << endl;
+    return out.str();
 }
 
-// ------------------------------------------
-// Spausdina kategorijų sumas
-// ------------------------------------------
-void rodytiKategorijas(
-    ostream &out,
+// Sukuria kategoriju sumu teksta
+string rodytiKategorijas(
     string kategorijos[],
     double kainos[],
     int kiekiai[],
     int n
 ) {
+    ostringstream out;
+
     string kategorijuPavadinimai[3] = {
         "Dviraciai",
         "Dalys",
@@ -378,17 +318,12 @@ void rodytiKategorijas(
     };
 
     out << fixed << setprecision(2);
-
     out << "\nKATEGORIJU SUMOS" << endl;
     out << string(40, '-') << endl;
 
     for (int i = 0; i < 3; i++) {
         double suma = kategorijosSuma(
-            kategorijuPavadinimai[i],
-            kategorijos,
-            kainos,
-            kiekiai,
-            n
+            kategorijuPavadinimai[i], kategorijos, kainos, kiekiai, n
         );
 
         out << left
@@ -399,47 +334,29 @@ void rodytiKategorijas(
     }
 
     out << string(40, '-') << endl;
+    return out.str();
 }
 
-// ------------------------------------------
-// Spausdina visą ataskaitą
-// ------------------------------------------
-void ataskaita(
-    ostream &out,
+// Sukuria visa ataskaita
+string ataskaita(
     string kategorijos[],
     string pavadinimai[],
     double kainos[],
     int kiekiai[],
     int n
 ) {
-    out << "\nDVIRACIU PARDUOTUVES UZSAKYMO ATASKAITA"
-        << endl;
+    string tekstas;
 
-    out << string(120, '=') << endl;
+    tekstas += "\nDVIRACIU PARDUOTUVES UZSAKYMO ATASKAITA\n";
+    tekstas += string(200, '=') + "\n";
+    tekstas += spausdintiPrekes(kategorijos, pavadinimai, kainos, kiekiai, n);
+    tekstas += rodytiSumas(kainos, kiekiai, n);
+    tekstas += rodytiKategorijas(kategorijos, kainos, kiekiai, n);
 
-    spausdintiPrekes(
-        out,
-        kategorijos,
-        pavadinimai,
-        kainos,
-        kiekiai,
-        n
-    );
-
-    rodytiSumas(out, kainos, kiekiai, n);
-
-    rodytiKategorijas(
-        out,
-        kategorijos,
-        kainos,
-        kiekiai,
-        n
-    );
+    return tekstas;
 }
 
-// ------------------------------------------
-// Leidžia pasirinkti kategoriją
-// ------------------------------------------
+// Leidzia pasirinkti kategorija
 string pasirinktiKategorija() {
     int pasirinkimas;
 
@@ -457,7 +374,6 @@ string pasirinktiKategorija() {
         }
 
         cout << "Netinkamas pasirinkimas!" << endl;
-
         cin.clear();
         cin.ignore(numeric_limits<streamsize>::max(), '\n');
     }
@@ -473,28 +389,19 @@ string pasirinktiKategorija() {
     return "Aksesuarai";
 }
 
-// ------------------------------------------
-// Pagrindinė programa
-// ------------------------------------------
+// Pagrindine programa
 int main() {
     string kategorijos[MAX_PREKIU];
     string pavadinimai[MAX_PREKIU];
     double kainos[MAX_PREKIU];
     int kiekiai[MAX_PREKIU];
 
-    int n;
+    int n = nuskaitytiDuomenis(
+        "duom.txt", kategorijos, pavadinimai, kainos, kiekiai
+    );
 
-    // Nuskaitome duomenis
-    if (!nuskaitytiDuomenis(
-        "duom.txt",
-        kategorijos,
-        pavadinimai,
-        kainos,
-        kiekiai,
-        n
-    )) {
-        cout << "Programa baigiama del netinkamu duomenu."
-             << endl;
+    if (n == -1) {
+        cout << "Programa baigiama del netinkamu duomenu." << endl;
         return 1;
     }
 
@@ -516,10 +423,8 @@ int main() {
 
         if (!(cin >> pasirinkimas)) {
             cout << "Iveskite skaiciu!" << endl;
-
             cin.clear();
             cin.ignore(numeric_limits<streamsize>::max(), '\n');
-
             pasirinkimas = 0;
             continue;
         }
@@ -527,70 +432,39 @@ int main() {
         switch (pasirinkimas) {
             case 1:
                 cout << "\nVISOS PREKES" << endl;
-
-                spausdintiPrekes(
-                    cout,
-                    kategorijos,
-                    pavadinimai,
-                    kainos,
-                    kiekiai,
-                    n
+                cout << spausdintiPrekes(
+                    kategorijos, pavadinimai, kainos, kiekiai, n
                 );
                 break;
 
             case 2: {
                 string kategorija = pasirinktiKategorija();
 
-                cout << "\nKATEGORIJA: "
-                     << kategorija << endl;
-
-                spausdintiPrekes(
-                    cout,
-                    kategorijos,
-                    pavadinimai,
-                    kainos,
-                    kiekiai,
-                    n,
-                    kategorija
+                cout << "\nKATEGORIJA: " << kategorija << endl;
+                cout << spausdintiPrekes(
+                    kategorijos, pavadinimai, kainos, kiekiai, n, kategorija
                 );
 
                 cout << fixed << setprecision(2);
-
                 cout << "Kategorijos moketina suma: "
                      << kategorijosSuma(
-                         kategorija,
-                         kategorijos,
-                         kainos,
-                         kiekiai,
-                         n
-                     )
+                            kategorija, kategorijos, kainos, kiekiai, n
+                        )
                      << " EUR" << endl;
-
                 break;
             }
 
             case 3:
-                rodytiKategorijas(
-                    cout,
-                    kategorijos,
-                    kainos,
-                    kiekiai,
-                    n
-                );
+                cout << rodytiKategorijas(kategorijos, kainos, kiekiai, n);
                 break;
 
             case 4:
-                rodytiSumas(cout, kainos, kiekiai, n);
+                cout << rodytiSumas(kainos, kiekiai, n);
                 break;
 
             case 5:
-                ataskaita(
-                    cout,
-                    kategorijos,
-                    pavadinimai,
-                    kainos,
-                    kiekiai,
-                    n
+                cout << ataskaita(
+                    kategorijos, pavadinimai, kainos, kiekiai, n
                 );
                 break;
 
@@ -598,30 +472,20 @@ int main() {
                 ofstream ataskaitosFailas("ataskaita.txt");
 
                 if (!ataskaitosFailas.is_open()) {
-                    cout << "Nepavyko sukurti ataskaitos failo!"
-                         << endl;
+                    cout << "Nepavyko sukurti ataskaitos failo!" << endl;
                     break;
                 }
 
-                ataskaita(
-                    ataskaitosFailas,
-                    kategorijos,
-                    pavadinimai,
-                    kainos,
-                    kiekiai,
-                    n
+                ataskaitosFailas << ataskaita(
+                    kategorijos, pavadinimai, kainos, kiekiai, n
                 );
-
                 ataskaitosFailas.close();
 
                 if (ataskaitosFailas.fail()) {
-                    cout << "Nepavyko issaugoti ataskaitos!"
-                         << endl;
+                    cout << "Nepavyko issaugoti ataskaitos!" << endl;
                 } else {
-                    cout << "Ataskaita issaugota faile "
-                         << "ataskaita.txt" << endl;
+                    cout << "Ataskaita issaugota faile ataskaita.txt" << endl;
                 }
-
                 break;
             }
 
